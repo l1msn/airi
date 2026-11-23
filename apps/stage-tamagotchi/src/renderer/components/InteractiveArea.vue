@@ -160,6 +160,14 @@ const desktopAvailable = computed(() => {
   return toolIds.some(id => matchesMcpToolId(id, 'computer_observe'))
     && toolIds.some(id => matchesMcpToolId(id, 'computer_act'))
 })
+
+// NOTICE(fork/custom-build-v8): the desktop chat grants a static tool list (sendToChat), so
+// tools registered by external MCP servers (prefix `mcp:`) never reach the model.
+// Fork builds grant every registered MCP tool on each send.
+// Removal condition: upstream ships a per-chat MCP tool picker on desktop.
+const mcpToolReferences = computed(() => tools.tools
+  .filter(tool => tool.id.startsWith('mcp:'))
+  .map(tool => ({ name: tool.function.name })))
 function parseGrantMode(value: unknown): ApprovalGrantMode {
   return value === 'full' || value === 'auto' || value === 'ask' ? value : 'ask'
 }
@@ -233,7 +241,7 @@ async function changeApprovalGrant(lane: 'terminal' | 'computer_use', mode: Appr
 
 /** Sends a message of the owner with the tools of the desktop chat. The composer and the actions of a reply use it. */
 function sendToChat(payload: ChatSendPayload) {
-  return chatStore.send({ ...payload, tools: artistryToolReferences })
+  return chatStore.send({ ...payload, tools: [...artistryToolReferences, ...mcpToolReferences.value] })
 }
 provide(chatOwnerSendKey, sendToChat)
 
