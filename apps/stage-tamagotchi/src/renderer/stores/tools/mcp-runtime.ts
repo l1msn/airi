@@ -192,7 +192,14 @@ export function useMcpRuntime() {
       servers,
       direct: catalog,
       proxyServers,
-      proxy: proxyServers.length ? 'explicit' : 'none',
+      // NOTICE(fork/custom-build-v8): upstream marks router tools
+      // `requiresExplicitSelection` whenever any proxy server exists, so an
+      // external router-only server (mcp.json) is never reachable from a normal
+      // chat. Fork builds expose the router by default instead.
+      // Removal condition: upstream lets external servers be active by default.
+      // (v0.5.x: правка жила в renderer/stores/tools/mcp.ts — апстрим вынес
+      // сборку payload в mcp-runtime.ts, сюда же переехала и наша строка.)
+      proxy: proxyServers.length ? 'active' : 'none',
     })
     if (generation === refreshGeneration)
       return { tools, connected: Boolean(servers?.length || catalog?.length) }
